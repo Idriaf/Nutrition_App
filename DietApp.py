@@ -159,6 +159,7 @@ opt_chip_style  = st.sidebar.checkbox("Chips in cards (web & PDF)", True)
 opt_show_doses  = st.sidebar.checkbox("Show doses on chips", True)
 opt_show_checks = st.sidebar.checkbox("Show checkboxes on chips", True)
 
+st.session_state["chip_style_cached"] = opt_chip_style
 st.session_state["show_doses_cached"] = opt_show_doses
 st.session_state["show_checks_cached"] = opt_show_checks
 
@@ -395,8 +396,12 @@ if HAVE_REPORTLAB:
 
         # --- Chip sizing helpers ---
         def _pill_w(self, txt):
-            return (2*self.pad_x + (self.box_w + self.gap_box)
-                    + stringWidth(txt, self.font, self.chip_font))
+            label_w = stringWidth(txt, self.font, self.chip_font)
+            check_w = (self.box_w + self.gap_box) if self.show_checks else 0
+            if self.chip_style:
+                return 2*self.pad_x + check_w + label_w
+            bullet_w = stringWidth("• ", self.font, self.chip_font) if not self.show_checks else 0
+            return check_w + bullet_w + label_w
 
         def _rows_needed(self, items, max_w):
             if not items: return 0
@@ -462,15 +467,28 @@ if HAVE_REPORTLAB:
                 if (cur_x - x0) + w > max_w:
                     cur_x = x0
                     cur_y -= self.ch_lh
-                c.setFillColor(colors.HexColor("#0f1b28"))
-                c.setStrokeColor(colors.HexColor("#2b3e50"))
-                c.setLineWidth(0.9)
-                c.roundRect(cur_x, cur_y-10, w, 20+2*self.pad_y, 12, stroke=1, fill=1)
-                if self.show_checks:
+                check_center_x = cur_x + self.box_w/2 if not self.chip_style else cur_x + self.pad_x + self.box_w/2
+                if self.chip_style:
+                    c.setFillColor(colors.HexColor("#0f1b28"))
+                    c.setStrokeColor(colors.HexColor("#2b3e50"))
+                    c.setLineWidth(0.9)
+                    c.roundRect(cur_x, cur_y-10, w, 20+2*self.pad_y, 12, stroke=1, fill=1)
+                    text_x = cur_x+self.pad_x+(self.box_w+self.gap_box)
+                else:
+                    text_x = cur_x
+                    if self.show_checks:
+                        text_x += self.box_w + self.gap_box
+                    else:
+                        bullet = "• "
+                        c.setFillColor(colors.HexColor("#D9E6F2"))
+                        c.drawString(cur_x, cur_y+2.6, bullet)
+                        text_x += stringWidth(bullet, self.font, self.chip_font)
+
+                if self.show_checks and self.box_w:
                     c.setStrokeColor(colors.HexColor("#6a7f92"))
-                    c.circle(cur_x+self.pad_x+self.box_w/2, cur_y+self.box_w/2, self.box_w/2, stroke=1, fill=0)
+                    c.circle(check_center_x, cur_y + self.box_w/2, self.box_w/2, stroke=1, fill=0)
                 c.setFillColor(colors.HexColor("#D9E6F2"))
-                c.drawString(cur_x+self.pad_x+(self.box_w+self.gap_box), cur_y+2.6, txt)
+                c.drawString(text_x, cur_y+2.6, txt)
                 cur_x += w + self.gap
             return cur_y
 
@@ -660,7 +678,7 @@ if HAVE_REPORTLAB:
         flow = [PlanOnePager(
             plan_payload, phases,
             width=page[0]-72, height=page[1]-72,
-            chip_style=st.session_state.get("show_checks_cached", True),
+            chip_style=st.session_state.get("chip_style_cached", True),
             show_doses=st.session_state.get("show_doses_cached", True),
             show_checks=st.session_state.get("show_checks_cached", True)
         ), Spacer(0,0.25*inch)]
