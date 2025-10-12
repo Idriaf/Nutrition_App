@@ -560,11 +560,14 @@ if HAVE_REPORTLAB:
             cols = ["#19e0c1","#19b7e0","#e0a019","#e04a19","#7ae019","#b719e0"]
             bar_h = 42
             centers = []
+            phase_count = max(1, len(self.phases))
+            min_seg_target = usable_w / phase_count * 0.9
+            min_seg_w = max(140, min(260, min_seg_target))
             for i, p in enumerate(self.phases):
                 x0 = left_pad + ((p["start_date"] - min_d).days / total_days) * usable_w
                 seg_w = ((p["end_date"] - p["start_date"]).days + 1) / total_days * usable_w
                 x0 = max(left_pad + 22, min(x0, left_pad + usable_w - 22))
-                seg_w = max(220, min(seg_w, left_pad + usable_w - 22 - x0))
+                seg_w = max(min_seg_w, min(seg_w, left_pad + usable_w - 22 - x0))
                 c.setFillColor(colors.HexColor(cols[i % len(cols)]))
                 c.roundRect(x0, rail_y + (rail_h-bar_h)/2, seg_w, bar_h, 15, stroke=0, fill=1)
                 c.setFillColor(colors.white); c.setFont(self.font_b, 13.8)
@@ -609,8 +612,11 @@ if HAVE_REPORTLAB:
             computed_heights, inner_ws = [], []
             for p, chips in zip(self.phases, phase_chip_texts):
                 x_left, x_right = slots[p["phase"]]
-                slot_w = x_right - x_left
-                inner_w = max(340, slot_w * 0.92)
+                slot_w = max(40, x_right - x_left)
+                inner_w = max(slot_w - 24, 220)
+                inner_w = min(inner_w, slot_w - 8)
+                if inner_w < 180:
+                    inner_w = max(slot_w - 12, 160)
                 inner_ws.append(inner_w)
 
                 avail_h = max_card_h - (self.card_top_pad + self.card_head_h + self.card_bot_pad)
