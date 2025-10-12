@@ -432,7 +432,10 @@ if HAVE_REPORTLAB:
 
         def _best_layout_for(self, items, inner_w, avail_h):
             """Choose font size + number of columns (1..4) so everything fits within avail_h."""
-            font_ladder = [(11.6,34),(11.0,32),(10.4,30),(9.8,28),(9.2,26),(8.6,24),(8.0,22),(7.6,21),(7.2,20)]
+            font_ladder = [
+                (11.6,34),(11.0,32),(10.4,30),(9.8,28),(9.2,26),(8.6,24),(8.0,22),
+                (7.6,21),(7.2,20),(6.8,19),(6.4,18),(6.0,17),(5.6,16.4),(5.2,15.6)
+            ]
             for f, lh in font_ladder:
                 self.chip_font, self.ch_lh = f, lh
                 max_rows_allowed = max(1, int(avail_h // self.ch_lh))
@@ -681,7 +684,7 @@ if HAVE_REPORTLAB:
             chip_style=st.session_state.get("chip_style_cached", True),
             show_doses=st.session_state.get("show_doses_cached", True),
             show_checks=st.session_state.get("show_checks_cached", True)
-        ), Spacer(0,0.25*inch)]
+        )]
         doc.build(flow)
         pdf_bytes = buf.getvalue()
         st.download_button("Download PDF", data=pdf_bytes,
